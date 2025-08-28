@@ -1,0 +1,36 @@
+name: Secret Scan
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  gitleaks:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        uses: zricethezav/gitleaks-action@v2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          scan-path: .
+          config-path: gitleaks.toml
+          format: sarif
+          output-path: gitleaks-results.sarif
+          verbose: true
+          redact: true
+          no-git: true
+          exit-code: 2
+
+      - name: Upload SARIF report
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitleaks-results
+          path: gitleaks-results.sarif
